@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Simulasi Konflik Hukum UIT</title>
+  <style>
+    :root{
+      --bg:#0b0b0b;
+      --panel:#111;
+      --accent:#c62828;
+      --muted:#bdbdbd;
+      --success:#2ecc71;
+      --danger:#ff5252;
+      --glass: rgba(255,255,255,0.03);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#070707);color:var(--muted);}
+    .container{max-width:1100px;margin:28px auto;padding:24px;display:grid;grid-template-columns:1fr 360px;gap:20px;}
+    header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:12px 0}
+    h1{color:var(--accent);font-size:20px;margin:0}
+    .card{background:linear-gradient(180deg,var(--panel),#0f0f0f);border:1px solid rgba(255,255,255,0.04);padding:16px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,0.6)}
+    .scenario{min-height:220px;display:flex;flex-direction:column;gap:12px}
+    .dialog{background:var(--glass);padding:12px;border-radius:8px;color:#fff;line-height:1.4}
+    .dialog.junior{border-left:4px solid var(--accent)}
+    .dialog.senior{border-left:4px solid #444}
+    .choices{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+    .btn{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.06);padding:10px;border-radius:8px;cursor:pointer;text-align:left}
+    .btn:hover{border-color:var(--accent);color:#fff}
+    .btn.primary{background:linear-gradient(90deg,var(--accent),#9b1f1f);color:#fff;border:none}
+    .meter{height:12px;background:#222;border-radius:8px;overflow:hidden}
+    .meter > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#ff6b6b);width:20%}
+    .sidebar{display:flex;flex-direction:column;gap:12px}
+    .log{height:260px;overflow:auto;padding:10px;background:#070707;border-radius:8px;border:1px solid rgba(255,255,255,0.02)}
+    .small{font-size:13px;color:var(--muted)}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{background:#0d0d0d;border:1px solid rgba(255,255,255,0.03);padding:6px 10px;border-radius:999px;color:var(--muted);cursor:pointer}
+    footer{grid-column:1/-1;margin-top:12px;color:#777;font-size:13px;text-align:center}
+    /* Responsive */
+    @media (max-width:980px){
+      .container{grid-template-columns:1fr; padding:12px}
+      .sidebar{order:2}
+    }
+    /* Accessibility focus */
+    .btn:focus, .chip:focus {outline:3px solid rgba(198,40,40,0.25);outline-offset:2px}
+    /* Modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:40}
+    .modal{background:#0b0b0b;border:1px solid rgba(255,255,255,0.04);padding:18px;border-radius:10px;max-width:720px;color:var(--muted)}
+    .modal h2{color:var(--accent);margin-top:0}
+    .tag{display:inline-block;padding:6px 8px;border-radius:6px;background:#0f0f0f;border:1px solid rgba(255,255,255,0.03);color:var(--muted);font-size:13px;margin-right:6px}
+    /* Complaint modal */
+    .textarea-wrapper{margin-top:12px}
+    .textarea-wrapper textarea{width:100%;height:150px;padding:12px;background:#070707;border:1px solid rgba(255,255,255,0.04);border-radius:8px;color:#fff;font-family:inherit;font-size:14px;resize:vertical;box-sizing:border-box}
+    .textarea-wrapper textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+    .textarea-wrapper textarea::placeholder{color:rgba(255,255,255,0.3)}
+  </style>
+</head>
+<body>
+  <div class="container" role="main">
+    <header>
+      <h1>Simulasi Konflik Fakultas Hukum UIT</h1>
+      <div class="small">Tema <strong style="color:var(--accent)">HUKUM 501</strong> • PENGKADERAN • BOTAK</div>
+    </header>
+
+    <section class="card scenario" aria-labelledby="scenarioTitle">
+      <h2 id="scenarioTitle" style="color:#fff;margin:0 0 6px 0">Skenario</h2>
+      <div id="scene" class="dialog junior" role="article" aria-live="polite">
+        <strong>Junior</strong>: Saya sangat marah karena sistem pengkaderan sudah tidak relevan, apakahh dule msih ma pukul"<em style="color:#ff8a80">[KUNCI PERUTMU TELASO]</em>
+      </div>
+
+      <div class="choices" aria-label="Pilihan respons">
+        <button class="btn" data-action="apologize">1. Tenangkan diri dan minta maaf jika perlu</button>
+        <button class="btn" data-action="explain">2. Jelaskan perasaan tanpa menyalahkan</button>
+        <button class="btn" data-action="escalate">3. Membalas dengan emosi</button>
+        <button class="btn" data-action="mediate">4. Minta mediasi dari dosen atau himpunan</button>
+        <button class="btn" data-action="writeComplaint" style="border-color:var(--success);color:var(--success)">5. Tulis keresahan kepada Senior</button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+        <div style="width:65%">
+          <div class="small">Tingkat Emosi</div>
+          <div class="meter" aria-hidden="true"><i id="emotionBar" style="width:40%"></i></div>
+        </div>
+        <div style="text-align:right">
+          <div class="small">Mode Peran</div>
+          <div class="controls" role="tablist" aria-label="Mode Peran">
+            <button class="chip" id="roleJunior" aria-pressed="true">Junior</button>
+            <button class="chip" id="roleSenior" aria-pressed="false">Senior</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="card">
+        <h3 style="color:var(--accent);margin:0 0 8px 0">Log Percakapan</h3>
+        <div id="log" class="log" aria-live="polite" tabindex="0"></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn primary" id="deescalateBtn">Tips De‑eskalasi</button>
+          <button class="btn" id="resetBtn">Reset</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="color:var(--accent);margin:0 0 8px 0">Ringkasan</h3>
+        <p class="small">Situs ini bertujuan sebagai alat pembelajaran komunikasi konflik di lingkungan kampus. Kata-kata kasar disensor untuk menjaga etika dan fokus pada solusi.</p>
+        <div style="margin-top:8px">
+          <div class="tag">Fakultas Hukum</div><div class="tag">Universitas Indonesia Timur</div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="modal-backdrop" id="modal" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="modal" role="document">
+        <h2>Tips De‑eskalasi</h2>
+        <ul>
+          <li><strong>Dengarkan aktif</strong> tanpa memotong; ulangi inti keluhan singkat.</li>
+          <li><strong>Gunakan bahasa saya</strong> untuk menyampaikan perasaan, misal "Saya merasa..."</li>
+          <li><strong>Tarik napas</strong> dan beri jeda sebelum merespons.</li>
+          <li><strong>Minta mediasi</strong> jika emosi tidak turun; libatkan dosen pembimbing atau himpunan.</li>
+          <li><strong>Catat bukti</strong> bila diperlukan untuk langkah formal, tetap profesional.</li>
+        </ul>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+          <button class="btn" id="closeModal">Tutup</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="complaintModal" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="modal" role="document">
+        <h2>Tulis Keresahan Kepada Senior</h2>
+        <p class="small">Ungkapkan perasaan dan keresahanmu dengan jujur dan konstruktif. Tulisan ini akan disampaikan kepada Senior untuk membuka dialog yang lebih baik.</p>
+        <div class="textarea-wrapper">
+          <textarea id="complaintText" placeholder="Tuliskan keresahanmu di sini... Jelaskan apa yang membuat kamu merasa tidak dihargai, apa yang kamu harapkan, dan bagaimana menurut pendapatmu hubungan ini bisa diperbaiki."></textarea>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+          <button class="btn" id="cancelComplaint">Batal</button>
+          <button class="btn primary" id="sendComplaint">Kirim</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <div class="small">Konten simulasi bersifat edukatif. Hindari meniru perilaku kasar di dunia nyata. Jika situasi berbahaya, laporkan ke pihak kampus.</div>
+    </footer>
+  </div>
+
+  <script>
+    // State
+    const state = {
+      role: 'junior',
+      emotion: 40, // 0-100
+      log: []
+    };
+
+    // Elements
+    const scene = document.getElementById('scene');
+    const emotionBar = document.getElementById('emotionBar');
+    const logEl = document.getElementById('log');
+    const modal = document.getElementById('modal');
+    const complaintModal = document.getElementById('complaintModal');
+    const complaintText = document.getElementById('complaintText');
+
+    // Helpers
+    function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
+    function updateUI(){
+      emotionBar.style.width = state.emotion + '%';
+      document.getElementById('roleJunior').setAttribute('aria-pressed', state.role==='junior');
+      document.getElementById('roleSenior').setAttribute('aria-pressed', state.role==='senior');
+      // update scene text based on role
+      if(state.role==='junior'){
+        scene.className = 'dialog junior';
+        scene.innerHTML = '<strong>Junior</strong>: Saya sangat marah karena tugas kelompok diabaikan. Kamu... <em style="color:#ff8a80">[kata-kata kasar disensor]</em>';
+      } else {
+        scene.className = 'dialog senior';
+        scene.innerHTML = '<strong>Senior</strong>: Saya kecewa karena komunikasi kurang jelas. Junior terlihat emosi dan mengeluarkan kata-kata kasar yang disensor.';
+      }
+      renderLog();
+    }
+
+    function pushLog(who, text){
+      const time = new Date().toLocaleTimeString();
+      state.log.push({who,text,time});
+      if(state.log.length>200) state.log.shift();
+      renderLog();
+    }
+
+    function renderLog(){
+      logEl.innerHTML = state.log.map(item => {
+        const cls = item.who==='Junior' ? 'junior' : 'senior';
+        return '<div style="margin-bottom:8px"><strong style="color:'+ (item.who==='Junior' ? 'var(--accent)' : '#9e9e9e') +'">'+item.who+'</strong> <span style="color:#666;font-size:12px">• '+item.time+'</span><div style="margin-top:6px;color:#ddd">'+item.text+'</div></div>';
+      }).join('');
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    // Actions
+    document.querySelectorAll('.choices .btn').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        const action = btn.dataset.action;
+        if(action==='apologize'){
+          pushLog(capRole(),'Saya minta maaf jika kata-kata saya menyakiti. Mari kita bicarakan solusi.' );
+          state.emotion = clamp(state.emotion - 20, 0, 100);
+        } else if(action==='explain'){
+          pushLog(capRole(),'Saya merasa terabaikan karena kontribusi saya tidak dihargai. Bisa jelaskan perspektifmu?');
+          state.emotion = clamp(state.emotion - 10, 0, 100);
+        } else if(action==='escalate'){
+          pushLog(capRole(),'Kamu benar-benar tidak profesional! [kata-kata kasar disensor]');
+          state.emotion = clamp(state.emotion + 25, 0, 100);
+        } else if(action==='mediate'){
+          pushLog(capRole(),'Kita butuh pihak ketiga untuk mediasi agar masalah ini selesai adil.');
+          state.emotion = clamp(state.emotion - 15, 0, 100);
+        } else if(action==='writeComplaint'){
+          complaintText.value = '';
+          complaintModal.style.display='flex'; 
+          complaintModal.setAttribute('aria-hidden','false');
+          complaintText.focus();
+        }
+        updateUI();
+      });
+    });
+
+    // Role toggles
+    document.getElementById('roleJunior').addEventListener('click', ()=>{
+      state.role='junior'; updateUI();
+    });
+    document.getElementById('roleSenior').addEventListener('click', ()=>{
+      state.role='senior'; updateUI();
+    });
+
+    // Modal
+    document.getElementById('deescalateBtn').addEventListener('click', ()=>{
+      modal.style.display='flex'; modal.setAttribute('aria-hidden','false');
+      document.getElementById('closeModal').focus();
+    });
+    document.getElementById('closeModal').addEventListener('click', ()=>{
+      modal.style.display='none'; modal.setAttribute('aria-hidden','true');
+    });
+
+    // Complaint Modal
+    document.getElementById('cancelComplaint').addEventListener('click', ()=>{
+      complaintModal.style.display='none'; complaintModal.setAttribute('aria-hidden','true');
+    });
+    document.getElementById('sendComplaint').addEventListener('click', ()=>{
+      const text = complaintText.value.trim();
+      if(text){
+        pushLog('Junior (Keresahan Tertulis)', text);
+        state.emotion = clamp(state.emotion - 15, 0, 100);
+        complaintModal.style.display='none'; complaintModal.setAttribute('aria-hidden','true');
+        updateUI();
+      }
+    });
+
+    // Reset
+    document.getElementById('resetBtn').addEventListener('click', ()=>{
+      state.role='junior'; state.emotion=40; state.log=[];
+      updateUI();
+    });
+
+    // Keyboard shortcuts for accessibility
+    window.addEventListener('keydown', (e)=>{
+      if(e.key==='1') document.querySelector('[data-action="apologize"]').click();
+      if(e.key==='2') document.querySelector('[data-action="explain"]').click();
+      if(e.key==='3') document.querySelector('[data-action="escalate"]').click();
+      if(e.key==='4') document.querySelector('[data-action="mediate"]').click();
+      if(e.key==='5') document.querySelector('[data-action="writeComplaint"]').click();
+      if(e.key==='t') document.getElementById('deescalateBtn').click();
+      if(e.key==='r') document.getElementById('resetBtn').click();
+      if(e.key==='Escape' && modal.style.display==='flex') document.getElementById('closeModal').click();
+      if(e.key==='Escape' && complaintModal.style.display==='flex') document.getElementById('cancelComplaint').click();
+    });
+
+    // Utility
+    function capRole(){ return state.role==='junior' ? 'Junior' : 'Senior' }
+
+    // Init
+    pushLog('Sistem','Skenario dimulai. Pilih respons untuk melihat konsekuensi.');
+    update
